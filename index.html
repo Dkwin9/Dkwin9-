@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI HACK - LOTIB VAI OFFICIAL</title>
+    <style>
+        body, html { margin: 0; padding: 0; height: 100%; width: 100%; background: #000; overflow: hidden; font-family: sans-serif; }
+        iframe { width: 100%; height: 100%; border: none; }
+        
+        #modWrapper { position: fixed; top: 100px; left: 20px; z-index: 10000; touch-action: none; }
+        #menuLogo { width: 65px; height: 65px; background-size: cover; background-position: center; border-radius: 50%; border: 2px solid #fff; cursor: pointer; box-shadow: 0 0 15px #00d2ff; }
+
+        #modPanel { 
+            display: none; width: 260px; min-width: 200px; min-height: 320px;
+            background: rgba(0, 10, 20, 0.98); border: 2px solid #00d2ff; border-radius: 15px; 
+            flex-direction: column; overflow: hidden; position: relative; resize: both;
+            box-shadow: 0 0 30px rgba(0, 210, 255, 0.5);
+        }
+
+        .panel-header { background: #00d2ff; color: #000; padding: 12px; font-weight: bold; text-align: center; cursor: move; position: relative; }
+        .close-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: #ff4d4d; color: #fff; border: none; border-radius: 50%; width: 25px; height: 25px; cursor: pointer; font-weight: bold; }
+
+        /* চলন্ত টেক্সট CSS এনিমেশন (১০০% ফিক্সড) */
+        .marquee-box { 
+            background: #001a33; 
+            border-bottom: 1px solid #00d2ff; 
+            overflow: hidden;
+            white-space: nowrap;
+            padding: 8px 0;
+            position: relative;
+        }
+
+        #liveMarquee {
+            display: inline-block;
+            padding-left: 100%;
+            animation: moveMarquee 15s linear infinite;
+            color: #ffde00;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        @keyframes moveMarquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
+
+        .panel-body { padding: 15px; text-align: center; color: #fff; flex: 1; }
+        .login-input { width: 100%; padding: 12px; margin-bottom: 15px; background: #001529; border: 1px solid #00d2ff; color: #fff; border-radius: 8px; text-align: center; outline: none; }
+        .login-btn { width: 100%; padding: 12px; background: #00d2ff; border: none; font-weight: bold; border-radius: 8px; cursor: pointer; color: #000; }
+        
+        #sigResult { font-size: 35px; font-weight: bold; margin-bottom: 15px; text-shadow: 0 0 10px #00d2ff; }
+        #startBtn { width: 100%; padding: 12px; background: #00ff00; border: none; font-weight: bold; cursor: pointer; border-radius: 8px; margin-top: 10px; color: #000; }
+        #resizer { position: absolute; bottom: 0; right: 0; width: 15px; height: 15px; background: #00d2ff; clip-path: polygon(100% 0, 100% 100%, 0 100%); cursor: nwse-resize; }
+    </style>
+</head>
+<body onload="initApp()">
+
+    <iframe src="https://dkwin9.com/#/home"></iframe>
+
+    <div id="modWrapper">
+        <div id="menuLogo"></div> 
+        <div id="modPanel">
+            <div class="panel-header" id="dragHeader">
+                <span id="displayPanelName">AI HACK PRO</span>
+                <button class="close-btn" onclick="toggle()">×</button>
+            </div>
+
+            <div class="marquee-box">
+                <span id="liveMarquee">লোড হচ্ছে...</span>
+            </div>
+
+            <div class="panel-body">
+                <div id="loginSection">
+                    <input type="text" id="userKey" class="login-input" placeholder="Enter Key">
+                    <button class="login-btn" onclick="login()">LOGIN</button>
+                </div>
+                
+                <div id="signalArea" style="display:none;">
+                    <div id="sigResult">---</div>
+                    <div style="font-size:16px;">TIME: <span id="timer" style="color:#ff3e3e; font-weight:bold;">00</span>s</div>
+                    <div style="font-size:11px; color:#00d2ff; margin-top:10px;">PERIOD ID:<br><span id="periodDisplay">SYNCING...</span></div>
+                    <button id="startBtn" onclick="syncWithServer()">START AUTO SYNC</button>
+                </div>
+            </div>
+            <div id="resizer"></div>
+        </div>
+    </div>
+
+    <script>
+        const dbURL = "https://rayhanzone-964b1-default-rtdb.firebaseio.com/";
+        let isSystemRunning = false;
+        let adminBasePeriod = "";
+        let adminStartTime = 0;
+
+        function speak(text) {
+            window.speechSynthesis.cancel();
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.lang = 'en-US';
+            msg.rate = 1.0;
+            window.speechSynthesis.speak(msg);
+        }
+
+        async function login() {
+            const key = document.getElementById('userKey').value;
+            const res = await fetch(`${dbURL}Keys/${key}.json`);
+            const data = await res.json();
+            if(data) {
+                document.getElementById('loginSection').style.display = "none";
+                document.getElementById('signalArea').style.display = "block";
+                speak("Welcome");
+            } else { alert("Invalid Key!"); }
+        }
+
+        async function initApp() {
+            try {
+                const res = await fetch(dbURL + "AdminConfig.json");
+                const data = await res.json();
+                if(data) {
+                    if(data.logoURL) document.getElementById('menuLogo').style.backgroundImage = `url('${data.logoURL}')`;
+                    if(data.panelName) document.getElementById('displayPanelName').innerText = data.panelName;
+                    // চলন্ত টেক্সট এখানে সেট হবে
+                    if(data.marquee) {
+                        document.getElementById('liveMarquee').innerText = data.marquee + " | " + data.marquee;
+                    }
+                }
+            } catch(e) { console.log("Config error"); }
+            dragElement(document.getElementById("modWrapper"));
+        }
+
+        async function syncWithServer() {
+            if(isSystemRunning) return;
+            const res = await fetch(dbURL + "LiveControl.json");
+            const data = await res.json();
+            adminBasePeriod = data.currentPeriod.toString();
+            adminStartTime = data.lastStartTime;
+            document.getElementById('startBtn').style.display = "none";
+            isSystemRunning = true;
+            setInterval(updateEngine, 1000);
+        }
+
+        function updateEngine() {
+            const now = Date.now();
+            const diff = Math.floor((now - adminStartTime) / 1000);
+            let timeLeft = 30 - (diff % 30);
+            document.getElementById('timer').innerText = (timeLeft < 10 ? "0" : "") + timeLeft;
+
+            let periodsPassed = Math.floor(diff / 30);
+            let currentP = BigInt(adminBasePeriod) + BigInt(periodsPassed);
+            document.getElementById('periodDisplay').innerText = currentP.toString();
+
+            if (timeLeft === 5) speak("Ready");
+            if (timeLeft === 30 || timeLeft === 1) {
+                const options = ["BIG", "SMALL"];
+                const pick = options[Math.floor(Math.random() * options.length)];
+                document.getElementById('sigResult').innerText = pick + (pick === "BIG" ? " " : " ");
+                document.getElementById('sigResult').style.color = pick === "BIG" ? "#0f0" : "#ff4d4d";
+                speak(pick);
+            }
+        }
+
+        function dragElement(elmnt) {
+            var pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+            const logo = document.getElementById("menuLogo");
+            const header = document.getElementById("dragHeader");
+            logo.onmousedown = dragMouseDown; logo.ontouchstart = dragMouseDown;
+            header.onmousedown = dragMouseDown; header.ontouchstart = dragMouseDown;
+
+            function dragMouseDown(e) {
+                let moved = false;
+                pos3 = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+                pos4 = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+                document.onmouseup = () => { document.onmousemove = null; if(!moved && e.target.id === "menuLogo") toggle(); };
+                document.ontouchend = () => { document.ontouchmove = null; if(!moved && e.target.id === "menuLogo") toggle(); };
+                document.onmousemove = (ev) => { moved = true; move(ev); };
+                document.ontouchmove = (ev) => { moved = true; move(ev); };
+            }
+            function move(e) {
+                let cx = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+                let cy = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+                pos1 = pos3 - cx; pos2 = pos4 - cy; pos3 = cx; pos4 = cy;
+                elmnt.style.top = (elmnt.offsetTop - pos2) + "px";
+                elmnt.style.left = (elmnt.offsetLeft - pos1) + "px";
+            }
+        }
+
+        function toggle() {
+            const p = document.getElementById("modPanel");
+            const l = document.getElementById("menuLogo");
+            if (p.style.display === "none" || p.style.display === "") {
+                p.style.display = "flex"; l.style.display = "none";
+            } else {
+                p.style.display = "none"; l.style.display = "block";
+            }
+        }
+    </script>
+</body>
+</html>
